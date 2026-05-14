@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: movie-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: movie-backend
+  template:
+    metadata:
+      labels:
+        app: movie-backend
+    spec:
+      containers:
+      - name: backend
+        image: movie-backend:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 5000
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://movieuser:moviepass123@movie-postgres-service:5432/moviedb"
+        - name: TMDB_KEY
+          value: "fd02ad786a43d6ec5f8ef95ad2056352"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: movie-backend-service
+spec:
+  selector:
+    app: movie-backend
+  ports:
+  - port: 5000
+    targetPort: 5000

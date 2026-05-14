@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: movie-postgres-init
+spec:
+  template:
+    spec:
+      containers:
+      - name: init
+        image: postgres:15-alpine
+        command:
+        - /bin/sh
+        - -c
+        - |
+          sleep 15
+          PGPASSWORD=moviepass123 psql -h movie-postgres-service -U movieuser -d moviedb <<EOSQL
+          CREATE TABLE IF NOT EXISTS reviews (
+            id SERIAL PRIMARY KEY,
+            tmdb_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            poster TEXT,
+            username TEXT NOT NULL,
+            rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 10),
+            review_text TEXT,
+            created_at TIMESTAMP DEFAULT NOW()
+          );
+          
+          CREATE TABLE IF NOT EXISTS likes (
+            id SERIAL PRIMARY KEY,
+            review_id INTEGER REFERENCES reviews(id) ON DELETE CASCADE,
+            username TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT NOW(),
+            UNIQUE(review_id, username)
+          );
+          
+          CREATE INDEX IF NOT EXISTS idx_reviews_tmdb ON reviews(tmdb_id);
+          CREATE INDEX IF NOT EXISTS idx_likes_review ON likes(review_id);
+          EOSQL
+      restartPolicy: OnFailure
+  backoffLimit: 5
